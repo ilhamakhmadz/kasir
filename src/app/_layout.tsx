@@ -1,18 +1,40 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { useBootstrapStore } from '@/stores/bootstrap.store';
+import { useTheme } from '@/theme';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const { colors } = useTheme();
+  const status = useBootstrapStore((s) => s.status);
+  const run = useBootstrapStore((s) => s.run);
+
+  // Bootstrap DB + migrasi sekali saat cold launch (§8 Fase 01).
+  useEffect(() => {
+    if (status === 'idle') void run();
+  }, [status, run]);
+
+  // Tahan splash sampai DB siap/berhasil, lalu lepas.
+  useEffect(() => {
+    if (status === 'ready' || status === 'error') {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [status]);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
+    </SafeAreaProvider>
   );
 }
